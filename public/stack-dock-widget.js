@@ -63,7 +63,7 @@
     const copy=E('div','launch-copy'),title=E('div','launch-title',item.name);
     title.title=item.name;
     copy.append(title);
-    if(s.launchLabel)copy.append(E('div','launch-caption','Launched'));
+    if(s.launchLabel)copy.append(U('div','launch-caption','Launched'));
     node.replaceChildren(icon,copy);
     return {icon,copy};
   }
@@ -104,7 +104,7 @@
       preview.style.width=c.launchWidth+'px';
       preview.style.height=c.launchHeight+'px';
       preview.style.borderRadius=c.launchRadius+'px';
-      launchContent(preview,{kind:'program',name:'Example shortcut'},c,Math.min(c.launchIcon,c.launchHeight-10),launchSurface(c,readDock()));
+      launchContent(preview,{kind:'program',name:ui.t('Example shortcut')},c,Math.min(c.launchIcon,c.launchHeight-10),launchSurface(c,readDock()));
     };
     for(const controls of [panel,timing,frame,style]){controls.addEventListener('input',draw);controls.addEventListener('change',draw);}
     draw();
@@ -133,10 +133,10 @@
     hitExpand.parentElement.classList.add('card-toggle');
     const hitPadding=slider(hit,'hitPadding','Extra detection distance',0,48,' px',8);
     hitPadding.parentElement.style.gridColumn='1/-1';
-    hit.append(E('p','note','Makes nearby space over the dock or grid count toward the nearest icon. An icon directly under the pointer takes priority.'));
+    hit.append(U('p','note','Makes nearby space over the dock or grid count toward the nearest icon. An icon directly under the pointer takes priority.'));
     const caption=settingsCard(body,'Hover labels','hover');
     const showLabels=check(caption,'Show hover labels',s.hoverLabels!==false);
-    caption.append(E('p','note',isGrid?'If icon labels are visible, hover only shows the delayed path or URL.':'If icon labels are visible, hover does not repeat the folder name.'));
+    caption.append(U('p','note',isGrid?'If icon labels are visible, hover only shows the delayed path or URL.':'If icon labels are visible, hover does not repeat the folder name.'));
     const background=check(caption,'Show label background',s.hoverLabelBackground!==false);
     const labelSize=slider(caption,'hoverLabelSize','Text size',9,28,' px',12);
     const localDelay=isGrid?check(caption,'Override General details delay',s.customHoverDelay):null;
@@ -157,7 +157,7 @@
     const shadow = check(depth,'Show icon ground shadows',s.groundShadow);shadow.parentElement.classList.add('card-toggle');
     const groundShadowIntensity = slider(depth,'groundShadowIntensity','Shadow opacity',0,100,'%',65);
     const groundShadowOffset = slider(depth,'groundShadowOffset','Vertical shadow offset',-24,48,' px',0);
-    depth.append(E('p','note','Negative moves the shadow up. Positive moves it down.'));
+    depth.append(U('p','note','Negative moves the shadow up. Positive moves it down.'));
     const updateDepth = () => {
       reflectionIntensity.disabled=reflectionArea.disabled=!reflected.checked;
       groundShadowIntensity.disabled=groundShadowOffset.disabled=!shadow.checked;
@@ -561,7 +561,7 @@
   showPositions = function (x,y) {
     if (phase !== 'closed') return basePositions(x,y);
     showMenu(x,y,()=>{
-      mt('Screen position');
+      mt(ui.t('Screen position'));
       const position = (edge,align) => {state.edge=edge;state.align=align;persist();refresh();};
       for (const edge of ['left','right','top','bottom']) {
         const b=mi(cap(edge)+' Screen Edge',()=>position(edge,state.align),{hint:state.edge===edge?'✓':''});
@@ -583,8 +583,8 @@
         build();
         const button=menu.querySelector('button[aria-label="Position"]');
         if(button) {
-          button.setAttribute('aria-label','Screen Position');
-          if(button.firstChild?.nodeType===3) button.firstChild.textContent='Screen Position';
+          button.setAttribute('aria-label',ui.t('Screen Position'));
+          if(button.firstChild?.nodeType===3) button.firstChild.textContent=ui.t('Screen Position');
         }
       },...rest);
     };

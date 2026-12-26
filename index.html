@@ -44,6 +44,7 @@ dialog{width:min(524px,calc(100% - 20px));max-height:calc(100dvh - 20px);padding
 .settings-pane>.note{margin:0}
 .settings-dialog .dialogbody>.err{padding:4px 18px 8px}
 .settings-preview{position:relative;min-height:110px;display:flex;align-items:center;justify-content:center;padding:23px 10px 13px;overflow:hidden;border:1px solid #d8a6e33d;border-radius:10px;background:radial-gradient(ellipse at 30% 70%,#793660,transparent 60%),linear-gradient(120deg,#38254a,#31182f 70%,#21142e)}
+html:lang(zh-CN) .settings-preview::before{content:"预览"}
 .settings-preview::before{content:"Preview";position:absolute;top:6px;left:8px;color:#f3c5f1a6;font-size:10px;letter-spacing:.06em;text-transform:uppercase}
 .sample-shell{isolation:isolate;position:relative;max-width:100%;display:grid;justify-items:center}
 .sample-shell .glass{z-index:-1}
@@ -443,6 +444,7 @@ dialog.sd-properties{width:min(860px,calc(100% - 24px))}
 <div class="menu" id="menu" hidden></div>
 <dialog id="dialog"><form id="form"></form></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
+<script src="/stack-dock-i18n.js"></script>
 <script>
 'use strict';
 // Small, built-in defaults. User-supplied icons are stored separately from these.
@@ -585,7 +587,8 @@ function shortcutFromChoice(choice,target){
 }
 
 const $=id=>document.getElementById(id), E=(tag,cls='',text='')=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text)x.textContent=text;return x};
-const B=(label,cls='',fn)=>{const b=E('button',cls,label);b.type='button';if(fn)b.onclick=fn;return b};
+const U=(tag,cls,key,...values)=>ui.set(E(tag,cls),key,...values);
+const B=(label,cls='',fn)=>{const b=U('button',cls,label);b.type='button';if(fn)b.onclick=fn;return b};
 const cap=s=>s[0].toUpperCase()+s.slice(1), clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
 const generalDefaults={hoverNames:true,hoverTargets:true,hoverDelay:1500,collapseOnFocusLoss:true,imageThumbnails:true,sliderDefaults:true};
@@ -647,6 +650,7 @@ try {
 }catch{}
 const desktop=$('desktop'), island=$('island'), dockView=$('dockView'), gsView=$('gsView'), dockGlass=$('dockGlass'), gsGlass=$('gsGlass'), menu=$('menu'), dialog=$('dialog'), form=$('form');
 let settingsCommitPending=false;
+desktop.setAttribute('aria-label',ui.t('StackDock desktop'));
 const liveSettingsOpen=()=>dialog.open&&dialog.classList.contains('sd-live-settings');
 const dockControlsBlocked=()=>dialog.open&&(!liveSettingsOpen()||settingsCommitPending);
 const settingsCoversPoint=(x,y)=>liveSettingsOpen()&&dialog.contains(document.elementFromPoint(x,y));
@@ -886,10 +890,10 @@ function addShortcut(destination,entry){
  return destination.dock?insertDockShortcuts([entry]):placeEntries(destination.folder,destination.where,[entry]);
 }
 function shortcutEditorDesc(f,where){
- return f?'Row '+(where.r+1)+', column '+(where.c+1):'Direct shortcut on the dock';
+ return f?ui.t('Row {0}, column {1}',where.r+1,where.c+1):'Direct shortcut on the dock';
 }
 function persist(){try{localStorage.setItem(storageKey,JSON.stringify(state));return true}catch{notify('Saved for this session only. Browser storage is unavailable or full.');return false}}
-function notify(message){const t=$('toast');t.textContent=message;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,3100)}
+function notify(message){const t=$('toast');t.textContent=ui.t(message);t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,3100)}
 const iconAngle=value=>Number.isFinite(value)?clamp(value,0,360):0;
 const iconRotationOf=(entry,appearance)=>iconAngle(entry?.iconRotation??appearance?.iconRotation);
 function rotationSlider(parent,label,value){
@@ -1135,16 +1139,16 @@ function renderGrid(f,retain=true){
  if(parent){
   heading.classList.add('has-settings');
   const back=B('‹','gs-settings sd-grid-back',e=>{void navigateGrid(parent,e.detail===0)});
-  back.setAttribute('aria-label','Back to '+parent.name);back.title='Back to '+parent.name;heading.append(back);
+  back.setAttribute('aria-label',ui.t('Back to {0}',parent.name));back.title=ui.t('Back to {0}',parent.name);heading.append(back);
  }
  if(s.settingsGear){
   heading.classList.add('has-settings');
   const settings=B('⚙','gs-settings',()=>{if(phase==='open')editSettings(f,'gs')});
-  settings.setAttribute('aria-label','Grid Stack settings');settings.title='Grid Stack settings';
+  settings.setAttribute('aria-label',ui.t('Grid Stack settings'));settings.title=ui.t('Grid Stack settings');
   heading.append(settings);
  }
  const sc=E('div','scroll'),grid=E('div','grid');
- sc.setAttribute('aria-label',f.name+' grid stack');gsView.setAttribute('aria-label',f.name+' grid stack');
+ sc.setAttribute('aria-label',ui.t('{0} grid stack',f.name));gsView.setAttribute('aria-label',ui.t('{0} grid stack',f.name));
  for(const [k,v] of Object.entries({cols:m.cols,cellw:m.cw+'px',cellh:m.ch+'px','gap-x':m.gapX+'px','gap-y':m.gapY+'px'}))grid.style.setProperty('--'+k,v);
  const map=new Map(f.slots.map(t=>[t.r+':'+t.c,t]));
  for(let r=0;r<m.rows;r++)for(let c=0;c<m.cols;c++){
@@ -1467,8 +1471,8 @@ async function launch(t) {
     focusLossPending=false;
     if(!await showLaunchIndicator(t,start,sourceArt,source,fromDock)&&!fromDock)closeStack(false);
   } catch (error) {
-    if(liveSettingsOpen())dialog.querySelector('.sd-panel-footnote').textContent='Could not open '+t.name+': '+String(error);
-    else dialogBuild('Could not open ' + t.name, String(error), 'OK', () => {}, () => {});
+    if(liveSettingsOpen())dialog.querySelector('.sd-panel-footnote').textContent=ui.t('Could not open {0}',t.name)+': '+String(error);
+    else dialogBuild(ui.t('Could not open {0}',t.name), String(error), 'OK', () => {}, () => {});
   } finally {
     launch.pending = false;
   }
@@ -1517,7 +1521,7 @@ function erase(f,t){
 }
 function addRow(f,where){
  const next=Math.min(f.rows,where.r+1);
- if(f.rows>=MAX_ROWS){notify('This stack already has '+MAX_ROWS+' rows.');return}
+ if(f.rows>=MAX_ROWS){notify(ui.t('This stack already has {0} rows.',MAX_ROWS));return}
  f.slots.forEach(t=>{if(t.r>=next)t.r++});f.rows++;persist();refresh();
 }
 const MAX_COLUMNS=12;
@@ -1559,15 +1563,15 @@ function mi(label,fn,options={}){
   const r=b.getBoundingClientRect();
   const anchor=event.detail>0?{x:event.clientX,y:event.clientY}:{x:r.left+r.width/2,y:r.top+r.height/2};
   closeMenu(true);fn(anchor);
- });b.setAttribute('aria-label',label);b.disabled=!!options.disabled||!!(options.editor&&liveSettingsOpen());
- if(options.editor&&liveSettingsOpen())b.title='Close Settings to use this command';
+ });b.setAttribute('aria-label',ui.t(label));b.disabled=!!options.disabled||!!(options.editor&&liveSettingsOpen());
+ if(options.editor&&liveSettingsOpen())b.title=ui.t('Close Settings to use this command');
  if(options.hint)b.append(E('small','',options.hint));menu.append(b);return b;
 }
 function showPositions(x,y){
  showMenu(x,y,()=>{
-  mt('Dock position');
+  mt(ui.t('Dock position'));
   for(const edge of ['top','bottom','left','right']){
-   const row=E('div','posrow');row.append(E('span','',cap(edge)));
+   const row=E('div','posrow');row.append(U('span','',cap(edge)));
    for(const a of ['start','center','end']){
     const name=positionName(edge,a),b=B(name.split(' · ')[1],'',()=>{closeMenu(true);state.edge=edge;state.align=a;persist();refresh()});
     b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',String(edge===state.edge&&a===state.align));row.append(b);
@@ -1580,7 +1584,7 @@ function dockMenu(x,y,entry){
  if(phase!=='closed')return;
  const items=dockEntries(),i=items.indexOf(entry),shortcut=isDockShortcut(entry);
  showMenu(x,y,()=>{
-  mt(entry?entry.name:'Dock');
+  mt(entry?entry.name:ui.t('Dock'));
   if(shortcut){
    mi('Shortcut properties…',()=>editShortcut(null,null,entry),{editor:true});
    const link=['url','uri'].includes(entry.kind||guess(entry.target));
@@ -1601,14 +1605,14 @@ function dockMenu(x,y,entry){
   mi('New folder…',()=>editSettings(null,'folder',true),{editor:true});
   mi('Add shortcut to dock…',()=>editShortcut(null,null),{disabled:(state.dockShortcuts?.length||0)>=MAX_DOCK_SHORTCUTS,editor:true});
   if(shortcut){sep();mi('Remove shortcut',()=>removeDockEntry(entry),{danger:true});}
-  else if(entry&&state.folders.length>1){sep();mi('Remove folder…',()=>confirm('Remove '+entry.name+'?','This removes the folder and its shortcuts from StackDock.',()=>removeDockEntry(entry)),{danger:true,editor:true})}
+  else if(entry&&state.folders.length>1){sep();mi('Remove folder…',()=>confirm(ui.t('Remove {0}?',entry.name),'This removes the folder and its shortcuts from StackDock.',()=>removeDockEntry(entry)),{danger:true,editor:true})}
  });
 }
 function createSubfolder(parent,where){
  if(folderPath(parent.id).length>=MAX_FOLDER_DEPTH||entryAt(parent,where))return;
  const draft=folderDraft(parent);
  let name;
- dialogBuild('New subfolder','Create a folder in '+parent.name+'.','Create folder',body=>{
+ dialogBuild('New subfolder',ui.t('Create a folder in {0}.',parent.name),'Create folder',body=>{
   name=field(body,'Folder name','text','',{required:true,maxLength:40});
  },()=>{
   const title=name.value.trim();
@@ -1627,11 +1631,11 @@ function gridMenu(x,y,target,explicit=null){
  const t=tile?f.slots.find(v=>v.id===tile.dataset.tile):entryAt(f,where);
  const parent=folderParent(f);
  showMenu(x,y,()=>{
-   mt(t?t.name:f.name+' · Row '+(where.r+1)+', column '+(where.c+1));
+   mt(t?t.name:f.name+' · '+shortcutEditorDesc(f,where));
    if(isSubfolder(t)){
     mi('Open subfolder',()=>void navigateGrid(t));
     mi('Folder settings…',()=>editSettings(t,'folder'),{editor:true});
-    mi('Remove subfolder…',()=>confirm('Remove '+t.name+'?','Remove this subfolder and its contents from StackDock. Your original files are not deleted.',()=>erase(f,t)),{danger:true,editor:true});
+    mi('Remove subfolder…',()=>confirm(ui.t('Remove {0}?',t.name),'Remove this subfolder and its contents from StackDock. Your original files are not deleted.',()=>erase(f,t)),{danger:true,editor:true});
    }else if(t){
     mi('Shortcut properties…',()=>editShortcut(f,where,t),{editor:true});
     const link=['url','uri'].includes(t.kind||guess(t.target));
@@ -1828,7 +1832,7 @@ gsView.addEventListener('drop',e=>{
  if(!f||!where)return;
  const n=placeEntries(f,where,entries);persist();refresh();
  if(!n){notify('This grid is full.');return}
- notify(n+' shortcut'+(n===1?'':'s')+' added'+(e.dataTransfer.files.length?' · browser stores file names, not full Windows paths':''));
+ notify(ui.t(n===1?'{0} shortcut added':'{0} shortcuts added',n)+(e.dataTransfer.files.length?ui.t(' · browser stores file names, not full Windows paths'):''));
 });
 function dialogBuild(title,desc,submit,build,save,settings=false){
  if(dialog.open)return;
@@ -1874,8 +1878,8 @@ function panelGlyph(node,key){
 }
 function propertyWorkspace(body,hero,extra=null){
  const shell=E('div','sd-property-shell'),editor=E('div','sd-property-editor');
- const monitor=E('aside','sd-property-preview');monitor.setAttribute('aria-label','Shortcut preview');
- monitor.append(E('h3','','Icon preview'),hero);
+ const monitor=E('aside','sd-property-preview');ui.attr(monitor,'aria-label','Shortcut preview');
+ monitor.append(U('h3','','Icon preview'),hero);
  if(extra)monitor.append(extra);
  shell.append(editor,monitor);body.append(shell);
  return editor;
@@ -1910,7 +1914,7 @@ function dialogBuildHere(title,desc,submit,build,save,settings=false){
  dialog.classList.remove('sd-dialog-placed','sd-dialog-resized','sd-settings-initial-position');
  const movable=settings||properties;
  dialog.classList.toggle('sd-movable',movable);
- const head=E('div','dialogtop'),text=E('div'),h=E('h2','',title);h.id='dialogTitle';
+ const head=E('div','dialogtop'),text=E('div'),h=U('h2','',title);h.id='dialogTitle';
  if(settings||properties){
   const brand=E('div','sd-panel-brand');
   const mark=E('span','sd-panel-mark');
@@ -1920,29 +1924,29 @@ function dialogBuildHere(title,desc,submit,build,save,settings=false){
    mark.append(logo);
   }else panelGlyph(mark,'properties');
   if(settings)text.append(E('strong','','StackDock'),h);
-  else text.append(h,E('p','',desc));
+  else text.append(h,U('p','',desc));
   brand.append(mark,text);
   head.append(brand);
- }else{ text.append(h,E('p','',desc));head.append(text); }
- const cancelX=B('×','close',()=>dialog.close());cancelX.setAttribute('aria-label','Cancel dialog');head.append(cancelX);
+ }else{ text.append(h,U('p','',desc));head.append(text); }
+ const cancelX=B('×','close',()=>dialog.close());ui.attr(cancelX,'aria-label','Cancel dialog');head.append(cancelX);
  if(movable)installDialogDrag(head);
  const body=E('div','dialogbody'),error=E('div','err');error.hidden=true;error.setAttribute('role','alert');
  build(body,error);body.append(error);
  const foot=E('div','dialogfoot'),cancel=B('Cancel','quiet',()=>dialog.close()),ok=B(submit,'primary');ok.type='submit';
  const apply=liveSettings?B('Apply','quiet',()=>submitDialog(false)):null;
- const footnote=E('span','sd-panel-footnote',properties?'Changes apply to this shortcut only.':
+ const footnote=U('span','sd-panel-footnote',properties?'Changes apply to this shortcut only.':
   liveSettings?'Apply to see changes, or Done to apply and close.':'Save to apply your changes.');
  if(liveSettings)footnote.setAttribute('role','status');
  if(settings||properties)foot.append(footnote);
  foot.append(cancel,...(apply?[apply]:[]),ok);form.append(head,body,foot);
  if(movable)installDialogResize(settings?'settings':'properties');
- const submitError=err=>{error.textContent=err.message||String(err);error.hidden=false;};
+ const submitError=err=>{error.textContent=ui.t(err.message||String(err));error.hidden=false;};
  function submitDialog(shouldClose){
   if(ok.disabled)return;error.hidden=true;
   const complete=after=>{
    if(shouldClose)dialog.close();
    if(typeof after==='function')after();
-   if(!shouldClose){footnote.textContent='Settings applied.';dialogMoved();}
+   if(!shouldClose){ui.set(footnote,'Settings applied.');dialogMoved();}
   };
   try{
    if(liveSettings&&(nativeBusy||launch.pending||externalDropActive||drag||!['closed','open'].includes(phase)))throw Error('Wait for the dock to finish before applying settings.');
@@ -1969,38 +1973,39 @@ function confirm(title,description,fn){dialogBuild(title,description,'Confirm',(
 function section(body,title){
  const card=body.matches('.settings-pane,.sd-property-editor'),grid=E('div','fields');
  if(card){
-  const node=E('section','section sd-ui-card'),heading=E('h4','',title);
+  const node=E('section','section sd-ui-card'),heading=U('h4','',title);
   heading.id='sd-card-'+uid();node.setAttribute('aria-labelledby',heading.id);
   node.append(heading,grid);body.append(node);
  }else{
-  const fs=E('fieldset','section');fs.append(E('legend','',title),grid);body.append(fs);
+  const fs=E('fieldset','section');fs.append(U('legend','',title),grid);body.append(fs);
  }
  return grid;
 }
 function field(parent,label,type,value,opts={}){
- const l=E('label','field'),title=E('span','',label),n=E('input');n.setAttribute('aria-label',label);n.type=type;
+ const l=E('label','field'),title=U('span','',label),n=E('input');ui.attr(n,'aria-label',label);n.type=type;
  for(const [k,v] of Object.entries(opts))if(!['datasetUnit','defaultValue','displayScale'].includes(k))n[k]=v;
+ if(opts.placeholder)ui.attr(n,'placeholder',opts.placeholder);
  n.value=value??'';
  if(type==='range'){
   const format=v=>String(Number(v)*(opts.displayScale??1))+(opts.datasetUnit||'');
   const bar=E('span','rangeLabel'),out=E('output','',format(n.value));
   bar.append(title,out);l.append(bar);n.oninput=()=>out.textContent=format(n.value);
   if(Number.isFinite(opts.defaultValue)){
-   l.append(n,E('small','sd-slider-default','Default: '+format(opts.defaultValue)));parent.append(l);return n;
+   l.append(n,U('small','sd-slider-default','Default: {0}',format(opts.defaultValue)));parent.append(l);return n;
   }
  }else l.append(title);
  l.append(n);parent.append(l);return n;
 }
 function select(parent,label,choices,value){
- const l=E('label','field'),s=E('select');s.setAttribute('aria-label',label);l.append(E('span','',label),s);
- for(const [v,t] of choices){const o=E('option','',t);o.value=v;s.append(o)}
+ const l=E('label','field'),s=E('select');ui.attr(s,'aria-label',label);l.append(U('span','',label),s);
+ for(const [v,t] of choices){const o=U('option','',t);o.value=v;s.append(o)}
  s.value=value;parent.append(l);return s
 }
 // Button-sized choices, with arrow-key navigation and the same value/change
 // interface the appearance controls use for longer drop-down selections.
 function segmented(parent,label,options,value){
- const row=E('div','field sd-segment-row'),title=E('span','',label),control=E('div','sd-segments');
- control.setAttribute('role','group');control.setAttribute('aria-label',label);
+ const row=E('div','field sd-segment-row'),title=U('span','',label),control=E('div','sd-segments');
+ control.setAttribute('role','group');ui.attr(control,'aria-label',label);
  let choices=[],current=String(value),disabled=false;
  const sync=()=>[...control.children].forEach(button=>{
   const selected=button.dataset.value===current;
@@ -2035,7 +2040,7 @@ function setSelectChoices(control,choices,value){
  control.replaceChildren(...choices.map(([id,label])=>{const option=E('option','',label);option.value=id;return option}));
  control.value=value;
 }
-function check(parent,label,value){const l=E('label','check'),n=E('input');n.type='checkbox';n.checked=!!value;l.append(n,E('span','',label));parent.append(l);return n}
+function check(parent,label,value){const l=E('label','check'),n=E('input');n.type='checkbox';n.checked=!!value;l.append(n,U('span','',label));parent.append(l);return n}
 function settingsCard(body,title,group){
  const fields=section(body,title);
  fields.parentElement.dataset.group=group;
@@ -2045,7 +2050,7 @@ let populateLayoutBackup;
 function addResetSection(general){
  const panel=settingsCard(general,'Reset to defaults','backup');
  panel.parentElement.classList.add('sd-reset-card');
- panel.append(E('p','note sd-reset-warning','This removes your dock folders, shortcuts, custom icons and settings, restores the starter folders, and turns off Windows sign-in startup. Your files and saved backups are not deleted. Export your layout first if you want to keep it.'));
+ panel.append(U('p','note sd-reset-warning','This removes your dock folders, shortcuts, custom icons and settings, restores the starter folders, and turns off Windows sign-in startup. Your files and saved backups are not deleted. Export your layout first if you want to keep it.'));
  const prompt=B('Reset StackDock…','quiet sd-reset-danger sd-reset-action',()=>{
   confirmation.hidden=false;prompt.hidden=true;status.textContent='';cancel.focus({preventScroll:true});
  });
@@ -2056,8 +2061,8 @@ function addResetSection(general){
  });
  const hold=B('Hold to reset · 3 seconds','quiet sd-reset-danger sd-reset-hold');
  const status=E('p','note sd-reset-warning');status.setAttribute('role','status');status.setAttribute('aria-atomic','true');
- fields.append(E('p','note','Press and hold for three seconds to confirm. Releasing early cancels the hold. With a keyboard, hold Space or Enter.'),cancel,hold);
- confirmation.append(E('legend','','Permanently reset StackDock?'),fields);
+ fields.append(U('p','note','Press and hold for three seconds to confirm. Releasing early cancels the hold. With a keyboard, hold Space or Enter.'),cancel,hold);
+ confirmation.append(U('legend','','Permanently reset StackDock?'),fields);
  panel.append(prompt,confirmation,status);
 
  const duration=3000;
@@ -2066,11 +2071,11 @@ function addResetSection(general){
  function stopHold(){
   if(frame!==null)cancelAnimationFrame(frame);
   frame=null;heldBy=null;hold.classList.remove('sd-holding');hold.style.removeProperty('--reset-progress');
-  if(!running)hold.textContent='Hold to reset · 3 seconds';
+  if(!running)ui.set(hold,'Hold to reset · 3 seconds');
  }
  async function commitReset(){
   stopHold();
-  running=true;hold.disabled=cancel.disabled=true;hold.textContent='Resetting…';
+  running=true;hold.disabled=cancel.disabled=true;ui.set(hold,'Resetting…');
   const controls=[...dialog.querySelectorAll('.dialogtop button,.dialogfoot button,.settings-shell button')];
   const disabled=controls.map(control=>[control,control.disabled]);
   for(const control of controls)control.disabled=true;
@@ -2108,7 +2113,7 @@ function addResetSection(general){
   if(!heldBy||!isVisible()||!document.hasFocus()||document.activeElement!==hold){stopHold();return;}
   const progress=clamp((now-started)/duration,0,1);
   hold.style.setProperty('--reset-progress',progress);
-  const text=progress===1?'Resetting…':'Keep holding · '+Math.ceil((1-progress)*3)+' s';
+  const text=progress===1?ui.t('Resetting…'):ui.t('Keep holding · {0} s',Math.ceil((1-progress)*3));
   if(hold.textContent!==text)hold.textContent=text;
   if(progress===1){void commitReset();return;}
   frame=requestAnimationFrame(tick);
@@ -2219,8 +2224,8 @@ function iconPicker(body,source,initial,image,size,round,error,onChange=()=>{},p
  const def=()=>readDefault?.()||(source===FOLDER_ICONS&&Object.hasOwn(source,initial)?initial:Object.keys(source)[0]);
  let chosenKey=null,icon=def(),picture=image||'',busy=false,token=0;
  const row=E('div','inline'),preview=E('span'),file=E('input'),name=E('span','asset-name');
- const label=E('label','quiet filewrap','Browse icon');
- file.type='file';file.accept='image/*,.ico';file.setAttribute('aria-label','Browse icon');
+ const label=U('label','quiet filewrap','Browse icon');
+ file.type='file';file.accept='image/*,.ico';ui.attr(file,'aria-label','Browse icon');
  label.append(file);
  const show=()=>{preview.replaceChildren(art(icon,source,size,picture,round));onChange({icon,image:picture});};
  const reset=B('Reset icon','quiet',()=>chooseDefault(chosenKey));
@@ -2236,7 +2241,7 @@ function iconPicker(body,source,initial,image,size,round,error,onChange=()=>{},p
    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
    picture=canvas.toDataURL('image/png');name.textContent=blob.name;show();
   }catch{
-   if(ticket===token){error.textContent='Could not read that image.';error.hidden=false;}
+   if(ticket===token){ui.set(error,'Could not read that image.');error.hidden=false;}
   }finally{URL.revokeObjectURL(url);if(ticket===token)busy=false;}
  };
  row.append(preview,label,reset,name);body.append(row);show();
@@ -2263,17 +2268,17 @@ function buildGridEntrancePicker(pane,value,canAnimate,readSpeed){
  function cancelPreview(){sampleTracks.forEach(t=>t.cancel());sampleTracks=[];}
  function replay(){
   cancelPreview();
-  if(reduced.matches){description.textContent='Motion preview is off because reduced motion is enabled.';return;}
-  if(!canAnimate()){description.textContent='Enable window animations in General to play this preview.';return;}
-  description.textContent=explain();
+  if(reduced.matches){ui.set(description,'Motion preview is off because reduced motion is enabled.');return;}
+  if(!canAnimate()){ui.set(description,'Enable window animations in General to play this preview.');return;}
+  ui.set(description,explain());
   const duration=460*100/clamp(readSpeed(),25,250);
   const batch=sampleTracks=playGridEntrance(entries,choice.value,duration,25,true);
   void Promise.allSettled(batch.map(track=>track.finished)).then(()=>{if(sampleTracks===batch)sampleTracks=[];});
  }
  const replayButton=B('Replay preview','quiet',replay);
- description.textContent=explain();
+ ui.set(description,explain());
  bar.append(description,replayButton);
- fields.append(E('p','note','This plays when you enter this Grid Stack. Each folder and subfolder can use a different style.'),sample,bar);
+ fields.append(U('p','note','This plays when you enter this Grid Stack. Each folder and subfolder can use a different style.'),sample,bar);
  choice.addEventListener('change',replay);
  dialog.addEventListener('close',cancelPreview,{once:true});
  return ()=>normalizeGridEntrance(choice.value);
@@ -2295,27 +2300,27 @@ const STACKDOCK_ABOUT_LINKS=[
 function buildAboutPane(pane){
  const hero=E('section','sd-ui-card sd-about-hero'),logo=E('img'),copy=E('div','sd-about-copy');
  logo.src='/stackdock-app-icon.png';logo.alt='';logo.draggable=false;
- copy.append(E('strong','','StackDock'),E('p','note','A customizable Windows dock for organizing shortcuts into Grid Stacks.'));
+ copy.append(E('strong','','StackDock'),U('p','note','A customizable Windows dock for organizing shortcuts into Grid Stacks.'));
  const app=window.__TAURI__?.app;
  const canReadVersion=typeof app?.getVersion==='function';
- const version=E('span','sd-about-version',canReadVersion?'Reading version…':nativeCore?'Version unavailable':'Browser preview');
+ const version=U('span','sd-about-version',canReadVersion?'Reading version…':nativeCore?'Version unavailable':'Browser preview');
  version.setAttribute('aria-live','polite');
  hero.append(logo,copy,version);
  const resources=E('section','sd-ui-card');
- const title=E('h4','','Project links');title.id='sd-about-links-title';resources.setAttribute('aria-labelledby',title.id);
+ const title=U('h4','','Project links');title.id='sd-about-links-title';resources.setAttribute('aria-labelledby',title.id);
  const links=E('div','sd-about-links'),status=E('p','note sd-about-note');
  status.setAttribute('role','status');status.hidden=true;
  for(const [label,description,url] of STACKDOCK_ABOUT_LINKS){
   const link=E('a'),linkCopy=E('span'),icon=panelGlyph(E('span'),'external');
   link.href=url;
-  linkCopy.append(E('strong','',label),E('span','note',description));
+  linkCopy.append(U('strong','',label),U('span','note',description));
   link.append(linkCopy,icon);
   if(nativeCore?.invoke){
    const open=async event=>{
     if(event.type==='auxclick'&&event.button!==1)return;
     event.preventDefault();status.hidden=true;
     try{await nativeCore.invoke('plugin:opener|open_url',{url});}
-    catch{status.textContent='Could not open '+label+' in your default browser.';status.hidden=false;}
+    catch{status.textContent=ui.t('Could not open {0} in your default browser.',ui.t(label));status.hidden=false;}
    };
    link.addEventListener('click',open);link.addEventListener('auxclick',open);
   }else{link.target='_blank';link.rel='noopener noreferrer';}
@@ -2323,17 +2328,18 @@ function buildAboutPane(pane){
  }
  resources.append(title,links);
  pane.classList.add('sd-about-pane');
- pane.append(hero,resources,E('p','note sd-about-note','Built with Tauri, Rust and WebView2. Third-party components have their own licenses.'),status);
+ pane.append(hero,resources,U('p','note sd-about-note','Built with Tauri, Rust and WebView2. Third-party components have their own licenses.'),status);
  if(canReadVersion)Promise.resolve().then(()=>app.getVersion()).then(value=>{
-  version.textContent=typeof value==='string'&&value.trim()?'Version '+value:'Version unavailable';
- },()=>{version.textContent='Version unavailable';});
+  if(typeof value==='string'&&value.trim())ui.set(version,'Version {0}',value);
+  else ui.set(version,'Version unavailable');
+ },()=>{ui.set(version,'Version unavailable');});
 }
 function editSettings(selected=null,initial='dock',creating=false){
  const newFolder=creating?folderDraft():null;
  const folders=()=>creating?[newFolder]:state.folders;
  let folder=creating?newFolder:selected||active()||folders()[0];
  let rootFolder=folderPath(folder.id)[0]||folder;
- let tab=initial,collectDock,collectGeneral,applyStartup,edge,alignment,orientation,activate,syncSelectors,targetWrap,tablist,scroll;
+ let tab=initial,collectDock,collectGeneral,applyLanguage,applyStartup,edge,alignment,orientation,activate,syncSelectors,targetWrap,tablist,scroll;
  const cache=new Map(),previews=new Map(),labels={general:'General',dock:'Dock',folder:'Folder',gs:'Grid Stack',about:'About'};
  const groups={general:[['behavior','Behavior'],['launch','Launch indicator'],['themes','Themes'],['backup','Layout Backup']],dock:[['layout','Layout'],['surface','Panel'],['hover','Hover'],['effects','Effects']],
   folder:[['identity','Folder icon']],gs:[['layout','Layout'],['surface','Panel'],['hover','Hover'],['effects','Effects'],['entrance','Entrance']],about:[]};
@@ -2348,7 +2354,7 @@ function editSettings(selected=null,initial='dock',creating=false){
  let groupBar,previewSlot,previewHint,launchStage,launchSample,layoutInfo,configureLaunchPreview=()=>{};
  if(creating){delete labels.general;delete labels.about;}
  const byTab=new Map();
- function previewBox(){const node=E('div','settings-preview');node.setAttribute('aria-label','Live appearance preview');return node}
+ function previewBox(){const node=E('div','settings-preview');ui.attr(node,'aria-label','Live appearance preview');return node}
  function preview(draw,s,f,type,controls=null){
   if(!draw?.isConnected||!draw.clientWidth||draw.closest('[hidden]'))return;
   const hull=E('div','sample-shell'),glass=E('div','glass'),row=E('div','sample-row');
@@ -2360,7 +2366,7 @@ function editSettings(selected=null,initial='dock',creating=false){
   const shownRows=Math.min(5,rowCount);
   const entries=type==='folder'?[f]:type==='dock'?dockEntries().slice(0,3):[];
   if(type==='dock'&&!entries.length){
-   draw.replaceChildren(E('p','note','Add a folder or shortcut to preview your dock.'));
+   draw.replaceChildren(U('p','note','Add a folder or shortcut to preview your dock.'));
    return;
   }
   const iconSize=type==='folder'?Math.max(s.icon,+controls?.size.value||0):s.icon;
@@ -2387,7 +2393,7 @@ function editSettings(selected=null,initial='dock',creating=false){
    const title=E('div','sample-row sample-name');
    const ico=readIcon(f);
    const dockAngle=cache.get(f.id)?.rotation()??iconRotationOf(f,folderParent(f)?.style||collectDock());
-   title.style.gap='5px';title.append(art(ico.icon,FOLDER_ICONS,Math.round(headingSize(s)*.66),ico.image,gridIconRadius(s),dockAngle),E('span','',cache.get(f.id)?.name.value||f.name||'New folder'));hull.append(title);
+   title.style.gap='5px';title.append(art(ico.icon,FOLDER_ICONS,Math.round(headingSize(s)*.66),ico.image,gridIconRadius(s),dockAngle),E('span','',cache.get(f.id)?.name.value||f.name||ui.t('New folder')));hull.append(title);
    const cellMin=Math.max(4,Math.round(cellHeight*k))+'px';
    const cellW=Math.max(4,Math.round(cellWidth*k))+'px';
    row.classList.add('sd-preview-grid');
@@ -2407,7 +2413,7 @@ function editSettings(selected=null,initial='dock',creating=false){
     if(s.labels){const label=E('small','',title);label.style.maxWidth=cellW;label.style.fontSize=Math.max(5,(s.labelFont??11)*k)+'px';item.append(label);}
     row.append(item);
    }
-   layoutInfo.textContent=cols+' columns × '+rowCount+' rows'+(shownRows<rowCount?' · showing the first '+shownRows+' rows':'');
+   layoutInfo.textContent=ui.t('{0} columns × {1} rows',cols,rowCount)+(shownRows<rowCount?ui.t(' · showing the first {0} rows',shownRows):'');
   }else{
    entries.forEach(entry=>{
     const controls=cache.get(entry.id),ico=readIcon(entry);
@@ -2422,7 +2428,7 @@ function editSettings(selected=null,initial='dock',creating=false){
      item.append(addFolderArrow(highlightArt(art(ico.icon,FOLDER_ICONS,drawSize,ico.image,radius,angle),s,radius,k),controls?{arrowOverride:controls.arrow()}:entry,s));
      iconEffects(item,ico.icon,FOLDER_ICONS,drawSize,ico.image,radius,{...s,iconRotation:angle},k);
     }
-    const label=controls?.name.value||entry.name||'New folder';
+    const label=controls?.name.value||entry.name||ui.t('New folder');
     stylePreviewIcon(item,{...s,hoverLabels:s.hoverLabels!==false&&(controls?.folderHoverLabels.checked??entry.folderHoverLabels!==false)},k,label);if(s.labels)item.append(E('small','',label));row.append(item);
    });
   }
@@ -2449,10 +2455,10 @@ function editSettings(selected=null,initial='dock',creating=false){
  dialogBuild(creating?'New folder':'Settings','Adjust app behavior, the dock, and each grid stack.',creating?'Create folder':'Done',(body,error)=>{
   const shell=E('div','settings-shell'),rail=E('aside','settings-rail'),center=E('div','settings-center');
   const search=E('label','sd-panel-search'),query=E('input');
-  query.type='search';query.placeholder='Filter this page…';query.autocomplete='off';
-  query.setAttribute('aria-label','Filter settings on this page');
+  query.type='search';ui.attr(query,'placeholder','Filter this page…');query.autocomplete='off';
+  ui.attr(query,'aria-label','Filter settings on this page');
   panelGlyph(search,'search').append(query);
-  tablist=E('nav','settings-tabs');tablist.setAttribute('role','tablist');tablist.setAttribute('aria-label','Settings pages');
+  tablist=E('nav','settings-tabs');tablist.setAttribute('role','tablist');ui.attr(tablist,'aria-label','Settings pages');
   const orientTabs=()=>tablist.setAttribute('aria-orientation',
    getComputedStyle(tablist).flexDirection==='row'?'horizontal':'vertical');
   if(typeof ResizeObserver!=='function')queueMicrotask(orientTabs);
@@ -2463,24 +2469,24 @@ function editSettings(selected=null,initial='dock',creating=false){
   const chooser=select(targetRow,'Editing folder',[],rootFolder.id);
   const subChooser=select(targetRow,'Editing subfolder',[],folder.id);
   syncSelectors=()=>{
-   setSelectChoices(chooser,folders().map(f=>[f.id,f.name||'New folder']),rootFolder.id);
+   setSelectChoices(chooser,folders().map(f=>[f.id,f.name||ui.t('New folder')]),rootFolder.id);
    const nested=folderTree([rootFolder]).slice(1);
    subChooser.parentElement.hidden=!nested.length;
-   setSelectChoices(subChooser,[[rootFolder.id,'This folder'],...nested.map(({folder:f,path})=>
+   setSelectChoices(subChooser,[[rootFolder.id,ui.t('This folder')],...nested.map(({folder:f,path})=>
     [f.id,path.slice(1).map(part=>part.name).join(' › ')])],folder.id);
   };
   syncSelectors();
   chooser.onchange=()=>{rootFolder=folders().find(f=>f.id===chooser.value);folder=rootFolder;syncSelectors();show(tab)};
   subChooser.onchange=()=>{folder=folderTree([rootFolder]).find(({folder:f})=>f.id===subChooser.value)?.folder||rootFolder;show(tab)};
   groupBar=E('div','settings-groups');
-  groupBar.setAttribute('aria-label','Settings categories');
+  ui.attr(groupBar,'aria-label','Settings categories');
   scroll=E('div','settings-body');
   const empty=E('p','sd-filter-empty');empty.setAttribute('role','status');empty.hidden=true;
-  previewSlot=E('aside','settings-monitor');previewSlot.setAttribute('aria-label','Live preview');
-  const previewTitle=E('h3','','Live preview');
+  previewSlot=E('aside','settings-monitor');ui.attr(previewSlot,'aria-label','Live preview');
+  const previewTitle=U('h3','','Live preview');
   previewHint=E('p','note');layoutInfo=E('p','note');
   launchStage=previewBox();launchStage.classList.add('sd-preview-stage');
-  const launchDisabled=E('p','note','Launch indicator is off.');
+  const launchDisabled=U('p','note','Launch indicator is off.');
   head.append(targetRow,groupBar);center.append(head,scroll);shell.append(rail,center,previewSlot);
   for(const [key,label] of Object.entries(labels)){
    const b=panelGlyph(B(label,key==='about'?'sd-about-tab':'',()=>show(key)),key);
@@ -2498,21 +2504,36 @@ function editSettings(selected=null,initial='dock',creating=false){
   let about;
   const prefs={...generalDefaults,...state.general};
   const applySliderLabels=visible=>dialog.classList.toggle('sd-hide-slider-defaults',!visible);
-  const sliderLabels=check(settingsCard(general,'Settings display','behavior'),'Show default values on sliders',prefs.sliderDefaults);
+  const display=settingsCard(general,'Settings display','behavior');
+  const language=select(display,'Language',[['en','English'],['zh-CN','简体中文']],ui.language);
+  applyLanguage=()=>{
+   if(creating||language.value===ui.language)return;
+   ui.apply(language.value);
+   // Cached pages can be detached. Update their labels without rebuilding controls.
+   desktop.setAttribute('aria-label',ui.t('StackDock desktop'));
+   ui.refresh(form);
+   const updateLabels=node=>{if(node&&!node.isConnected)ui.refresh(node)};
+   [general,dock,about,launchStage,launchDisabled,previewTitle,...previews.values()].forEach(updateLabels);
+   for(const c of cache.values()){
+    [c.folderPane,c.gs,c.pickerCard,c.folderPreview,c.gsPreview].forEach(updateLabels);
+   }
+   filter();draw();
+  };
+  const sliderLabels=check(display,'Show default values on sliders',prefs.sliderDefaults);
   sliderLabels.onchange=()=>applySliderLabels(sliderLabels.checked);applySliderLabels(sliderLabels.checked);
   const startup=settingsCard(general,'Windows startup','behavior');
   const startupInput=check(startup,'Start StackDock when I sign in',false);
-  const startupInfo=E('p','note','Checking Windows startup status…');
+  const startupInfo=U('p','note','Checking Windows startup status…');
   startup.append(startupInfo);startupInput.disabled=true;
   let originalStartup=false;
   if(nativeCore?.invoke&&!creating){
    nativeCore.invoke('stack_dock_startup',{enabled:null}).then(status=>{
     originalStartup=startupInput.checked=status.enabled;
     startupInput.disabled=!status.canEnable&&!status.enabled;
-    startupInfo.textContent=status.canEnable?'Applies to this Windows account.':
-      'Use an installed or release build to enable startup.';
-   }).catch(()=>{startupInfo.textContent='Windows startup settings could not be read.';});
-  }else startupInfo.textContent='Available in the Windows desktop app.';
+    ui.set(startupInfo,status.canEnable?'Applies to this Windows account.':
+      'Use an installed or release build to enable startup.');
+   }).catch(()=>{ui.set(startupInfo,'Windows startup settings could not be read.');});
+  }else ui.set(startupInfo,'Available in the Windows desktop app.');
   applyStartup=()=>{
    const requested=startupInput.checked;
    return requested===originalStartup?null:nativeCore.invoke('stack_dock_startup',{enabled:requested}).then(()=>{
@@ -2527,13 +2548,13 @@ function editSettings(selected=null,initial='dock',creating=false){
   const names=check(tips,'Show full icon name on hover',prefs.hoverNames);
   const targets=check(tips,'Show shortcut path or URL after a pause',prefs.hoverTargets);
   const delay=field(tips,'Default details delay','range',prefs.hoverDelay,{min:0,max:5000,step:100,datasetUnit:' ms',defaultValue:generalDefaults.hoverDelay});
-  tips.append(E('p','note','Visible icon labels replace the hover name. The delayed path or URL is separate.'));
+  tips.append(U('p','note','Visible icon labels replace the hover name. The delayed path or URL is separate.'));
   const syncGeneral=()=>{speed.disabled=!anim.checked;delay.disabled=!targets.checked;};
   anim.addEventListener('change',syncGeneral);targets.addEventListener('change',syncGeneral);syncGeneral();
   const icons=settingsCard(general,'Shortcut icons','behavior');
   const thumbs=check(icons,'Show image files as thumbnails',prefs.imageThumbnails);
   thumbs.parentElement.classList.add('card-toggle');
-  icons.append(E('p','note','Uses the image itself for supported image shortcuts. Custom icons take priority.'));
+  icons.append(U('p','note','Uses the image itself for supported image shortcuts. Custom icons take priority.'));
   const configureLaunch=generalLaunchControls(general,state.dock,()=>collectDock?.()||state.dock);
   launchSample=general.querySelector('.launch-sample');
   if(launchSample)launchStage.append(launchSample,launchDisabled);
@@ -2547,7 +2568,7 @@ function editSettings(selected=null,initial='dock',creating=false){
     const backup=settingsCard(general,'Import and export','backup');
     backup.parentElement.classList.add('sd-preview-card');
     if(populateLayoutBackup)populateLayoutBackup(backup);
-    else backup.append(E('p','note','Layout backups are available in the Windows desktop app.'));
+    else backup.append(U('p','note','Layout backups are available in the Windows desktop app.'));
     addResetSection(general);
    }
   collectGeneral=()=>({general:{hoverNames:names.checked,hoverTargets:targets.checked,hoverDelay:+delay.value,collapseOnFocusLoss:collapse.checked,imageThumbnails:thumbs.checked,sliderDefaults:sliderLabels.checked},
@@ -2581,7 +2602,7 @@ function editSettings(selected=null,initial='dock',creating=false){
    });
    const palette=E('div','sd-folder-colors');
    const swatches=E('div','sd-color-swatches');
-   swatches.setAttribute('role','group');swatches.setAttribute('aria-label','Built-in folder icons');
+   swatches.setAttribute('role','group');ui.attr(swatches,'aria-label','Built-in folder icons');
    const swatchButtons=new Map();
    const syncPalette=({icon,image})=>{
     for(const [key,button] of swatchButtons)button.setAttribute('aria-pressed',String(!image&&icon===key));
@@ -2593,7 +2614,7 @@ function editSettings(selected=null,initial='dock',creating=false){
    if(parent){
     for(const field of [useSize,size,ownCorner,dockCorner])field.parentElement.hidden=true;
     arrowFields.parentElement.dataset.dockOnly='true';
-    identity.append(E('p','note','A subfolder follows its parent grid’s icon size and shape.'));
+    identity.append(U('p','note','A subfolder follows its parent grid’s icon size and shape.'));
    }
    const inheritedRotation=()=>iconAngle(parent?(cache.get(parent.id)?.style()||parent.style).iconRotation:collectDock().iconRotation);
    const overrideRotation=iconRotationOverride(icon.fields||folderPane,parent?'Override grid icon rotation':'Override dock icon rotation','Folder icon rotation',f.iconRotation,inheritedRotation);
@@ -2602,11 +2623,11 @@ function editSettings(selected=null,initial='dock',creating=false){
    const rotate=overrideRotation.toggle;
    for(const key of FOLDER_PICKER_KEYS){
     const label=FOLDER_ICONS[key].label,button=B('','',()=>icon.chooseDefault(key));
-    button.setAttribute('aria-label',label+' folder icon');button.title=label;
+    ui.attr(button,'aria-label',label+' folder icon');ui.attr(button,'title',label);
     button.append(art(key,FOLDER_ICONS,26));swatchButtons.set(key,button);swatches.append(button);
    }
    syncPalette(f);
-   palette.append(swatches,E('p','note','Choosing a built-in icon replaces the current custom image.'));
+   palette.append(swatches,U('p','note','Choosing a built-in icon replaces the current custom image.'));
    const pickerFields=settingsCard(folderPane,'Built-in folder icons','identity');
    const pickerCard=pickerFields.parentElement;
    pickerCard.classList.add('sd-folder-picker-card');
@@ -2618,7 +2639,7 @@ function editSettings(selected=null,initial='dock',creating=false){
    const rows=field(layout,'Rows','number',f.rows,{min:1,max:MAX_ROWS});
    const settingsGear=check(layout,'Show Settings gear in this grid',f.style.settingsGear);
    settingsGear.parentElement.classList.add('card-toggle');
-   layout.append(E('p','note','Shortcuts stay in their assigned cells. Move a shortcut before shrinking past its cell.'));
+   layout.append(U('p','note','Shortcuts stay in their assigned cells. Move a shortcut before shrinking past its cell.'));
    const style=appearance(gs,{...gsDefaults,...f.style},true);
    const readEntrance=buildGridEntrancePicker(gs,f.entryMotion,()=>anim.checked,()=>+speed.value);
    const c={f,folderPane,gs,name,folderHoverLabels,useSize,size,ownCorner,dockCorner,icon,arrow,rotation,rotate,cols,rows,settingsGear,style,folderPreview,gsPreview,pickerCard,readEntrance};
@@ -2634,8 +2655,8 @@ function editSettings(selected=null,initial='dock',creating=false){
    if(previewSlot.hidden){previewSlot.replaceChildren();return;}
    const launch=key==='general'&&group==='launch'&&launchSample;
    const sample=launch?launchStage:key==='dock'||key==='general'?previews.get(key):key==='folder'?c.folderPreview:c.gsPreview;
-   previewHint.textContent=launch?'This shows the appearance of the launch indicator.':
-    key==='folder'?(folderParent(c.f)?'Preview of this subfolder icon.':'Preview of this folder on the dock.'):'Hover over the preview icons to try effects.';
+   ui.set(previewHint,launch?'This shows the appearance of the launch indicator.':
+    key==='folder'?(folderParent(c.f)?'Preview of this subfolder icon.':'Preview of this folder on the dock.'):'Hover over the preview icons to try effects.');
    previewSlot.replaceChildren(previewTitle,sample,previewHint,...(key==='gs'?[layoutInfo]:[]));
    syncFolderPicker();
   }
@@ -2667,7 +2688,7 @@ function editSettings(selected=null,initial='dock',creating=false){
    }
    if(themeBar)themeBar.hidden=tab!=='general'||!Array.from(currentPane.children).some(card=>card.dataset.group==='themes'&&!card.hidden);
    empty.hidden=shown>0;
-   empty.textContent=shown?'':'No settings on this page match your search.';
+   ui.set(empty,shown?'':'No settings on this page match your search.');
   }
   function show(key){
    tab=key;error.hidden=true;
@@ -2678,7 +2699,7 @@ function editSettings(selected=null,initial='dock',creating=false){
    center.classList.toggle('sd-about-center',isAbout);search.hidden=isAbout;
    for(const [t,b] of byTab){b.setAttribute('aria-selected',String(key===t));b.tabIndex=key===t?0:-1}
    targetWrap.hidden=!c||creating;
-   pageTitle.textContent=labels[key];pageDescription.textContent=pageCopy[key];
+   ui.set(pageTitle,labels[key]);ui.set(pageDescription,pageCopy[key]);
    node.id='settings-pane-'+key;node.setAttribute('aria-labelledby','settings-tab-'+key);
    const categories=groups[key];
    const choose=group=>{
@@ -2728,7 +2749,7 @@ function editSettings(selected=null,initial='dock',creating=false){
    const cols=+c.cols.value===c.gridBaseline.cols?c.f.cols:+c.cols.value;
    const rows=+c.rows.value===c.gridBaseline.rows?c.f.rows:+c.rows.value;
    if(!Number.isInteger(cols)||cols<1||cols>12)invalid(c,'gs',c.cols,'Enter a column count between 1 and 12.');
-   if(!Number.isInteger(rows)||rows<1||rows>MAX_ROWS)invalid(c,'gs',c.rows,'Enter a row count between 1 and '+MAX_ROWS+'.');
+   if(!Number.isInteger(rows)||rows<1||rows>MAX_ROWS)invalid(c,'gs',c.rows,ui.t('Enter a row count between 1 and {0}.',MAX_ROWS));
    if(c.f.slots.some(t=>t.c>=cols))invalid(c,'gs',c.cols,'Move shortcuts out of the columns you want to remove first.');
    if(c.f.slots.some(t=>t.r>=rows))invalid(c,'gs',c.rows,'Move shortcuts out of the rows you want to remove first.');
    changes.push([c.f,{name,...icon,folderHoverLabels:c.folderHoverLabels.checked,dockIconShape:undefined,dockIconCorner:c.ownCorner.checked?+c.dockCorner.value:undefined,triggerSize:c.useSize.checked?+c.size.value:0,arrowOverride:c.arrow(),iconRotation:c.rotate.checked?c.rotation():undefined,cols,rows,entryMotion:c.readEntrance(),style:{...c.style(),settingsGear:c.settingsGear.checked}}]);
@@ -2744,7 +2765,7 @@ function editSettings(selected=null,initial='dock',creating=false){
    state.dock=dock;state.general={...state.general,...personal.general};
    state.edge=nextEdge;state.align=nextAlign;state.orientation=nextOrientation;
    if(creating){saveDockOrder([...dockEntries(),newFolder]);advanceFolderColor();}
-   persist();return ()=>{if(phase==='open')renderDock();refresh();syncSelectors();};
+   persist();applyLanguage();return ()=>{if(phase==='open')renderDock();refresh();syncSelectors();};
   };
   const startup=applyStartup();
   return startup?startup.then(commit):commit();
@@ -2759,12 +2780,12 @@ function editShortcut(f,where,t){
  const base=t||{id:uid(),type:'item',name:'',target:'',kind:'program',args:'',cwd:'',icon:'program',image:''};
  let name,kind,target,args,cwd,icon;
  dialogBuild(t?'Shortcut properties':'Add shortcut here',shortcutEditorDesc(f,where),'Save shortcut',(body,error)=>{
-  const hero=E('div','sd-properties-hero'),heroName=E('span','',base.name||'New shortcut'),heroArt=E('span','sd-hero-icon');
+  const hero=E('div','sd-properties-hero'),heroName=E('span','',base.name||ui.t('New shortcut')),heroArt=E('span','sd-hero-icon');
   hero.append(heroArt,heroName);
   const editor=propertyWorkspace(body,hero),p=section(editor,'Shortcut target');
   p.classList.add('sd-property-fields');
   name=field(p,'Display name','text',base.name,{required:true,maxLength:65});
-  name.addEventListener('input',()=>{heroName.textContent=name.value||'New shortcut';});
+  name.addEventListener('input',()=>{heroName.textContent=name.value||ui.t('New shortcut');});
   kind=select(p,'Target type',shortcutTypes,shortcutChoice(base));
   kind.classList.add('sd-target-type');
   target=field(p,'Target location','text',base.target,{required:true});
@@ -2797,7 +2818,7 @@ async function openDestination(t){
   if(!nativeCore?.invoke)throw Error('Open destinations from the StackDock desktop app.');
   await nativeCore.invoke('open_shortcut_destination',{target:t.target});
  }catch(error){
-  if(liveSettingsOpen())dialog.querySelector('.sd-panel-footnote').textContent='Could not open destination: '+String(error);
+  if(liveSettingsOpen())dialog.querySelector('.sd-panel-footnote').textContent=ui.t('Could not open destination')+': '+String(error);
   else dialogBuild('Could not open destination',String(error),'OK',()=>{},()=>{});
  }
 }

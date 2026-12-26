@@ -124,10 +124,10 @@ function applyUiTheme(value){
 function buildUiThemeSettings(general,onPreview=()=>{}){
   let draft=normalizeUiTheme(state.uiTheme);
   const presets=settingsCard(general,'Theme presets','themes');
-  presets.append(E('p','note','Choose a preset and switch between Dark and Light without changing its color family. Dock and grid colors stay independent.'));
+  presets.append(U('p','note','Choose a preset and switch between Dark and Light without changing its color family. Dock and grid colors stay independent.'));
   const modeBar=E('div','sd-theme-modes');
   const modeControl=E('div','sd-theme-mode-control');
-  modeControl.setAttribute('role','group');modeControl.setAttribute('aria-label','Preset color mode');
+  modeControl.setAttribute('role','group');ui.attr(modeControl,'aria-label','Preset color mode');
   const modeButtons=new Map();
   for(const [mode,label] of [['dark','Dark'],['light','Light']]){
     const button=B(label,'',()=>{
@@ -137,15 +137,15 @@ function buildUiThemeSettings(general,onPreview=()=>{}){
     });
     modeControl.append(button);modeButtons.set(mode,button);
   }
-  modeBar.append(E('span','','Mode'),modeControl);
+  modeBar.append(U('span','','Mode'),modeControl);
   presets.append(modeBar);
   const gallery=E('div','sd-theme-gallery');
-  gallery.setAttribute('role','group');gallery.setAttribute('aria-label','Theme presets');
+  gallery.setAttribute('role','group');ui.attr(gallery,'aria-label','Theme presets');
   presets.append(gallery);
   const editor=settingsCard(general,'Custom theme','themes');
   const custom=check(editor,'Enable custom colors',draft.custom);
   const fields=new Map(),cards=new Map();
-  const explain=E('p','note','Text and focus indicators are adjusted when a color is too close to its background.');
+  const explain=U('p','note','Text and focus indicators are adjusted when a color is too close to its background.');
   for(const [key,label] of Object.entries(UI_ROLES)){
     const input=field(editor,label,'color',draft.colors[key]);fields.set(key,input);
     const preview=()=>{
@@ -167,9 +167,9 @@ function buildUiThemeSettings(general,onPreview=()=>{}){
     // controls from the rest of the Settings form.
     const savedState={...state,uiTheme:next};
     try{localStorage.setItem(storageKey,JSON.stringify(savedState));}
-    catch{message.textContent='Could not save the theme. The current colors are only a preview.';return;}
+    catch{ui.set(message,'Could not save the theme. The current colors are only a preview.');return;}
     state.uiTheme=next;
-    update(false);message.textContent='Theme applied.';
+    update(false);ui.set(message,'Theme applied.');
   });
   function update(sync){
     if(sync)custom.checked=draft.custom;
@@ -191,7 +191,7 @@ function buildUiThemeSettings(general,onPreview=()=>{}){
     const dirty=previous.preset!==draft.preset||previous.mode!==draft.mode||previous.custom!==draft.custom||
       draft.custom&&Object.keys(draft.colors).some(key=>previous.colors[key]!==draft.colors[key]);
     undo.disabled=save.disabled=!dirty;
-    message.textContent=dirty?'Preview only. Apply Theme to keep it.':'No unapplied theme changes.';
+    ui.set(message,dirty?'Preview only. Apply Theme to keep it.':'No unapplied theme changes.');
     applyUiTheme(draft);onPreview();
   }
   for(const [id,{name}] of Object.entries(UI_PRESETS)){
@@ -233,8 +233,8 @@ function installDialogResize(kind){
     setPanelSize(clamp(previous.width,b.minW,b.width),clamp(previous.height,b.minH,b.height));
   }
   const grip=B('','sd-dialog-resize');
-  grip.setAttribute('aria-label','Resize window with arrow keys');
-  grip.title='Drag to resize. Double-click to reset.';
+  ui.attr(grip,'aria-label','Resize window with arrow keys');
+  ui.attr(grip,'title','Drag to resize. Double-click to reset.');
   grip.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M14 4 4 14m10-5-5 5m5-1-1 1"/></svg>';
   let drag=null;
   function resize(rect,w,h){
