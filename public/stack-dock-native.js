@@ -256,16 +256,17 @@ dialog.sd-panel-region{box-shadow:none}
   };
   function iconButton(label, glyph, action) {
     const button = B('', 'quiet sd-icon-button', action);
-    button.title = label;
-    button.setAttribute('aria-label', label);
+    ui.attr(button,'title',label);
+    ui.attr(button,'aria-label',label);
     button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+buttonGlyph[glyph]+'</svg>';
     return button;
   }
   function pathRow(input, buttons) {
     const old = input.closest('label');
     const row = E('div','field');
-    const label = E('label','',old.firstElementChild.textContent);
+    const label = E('label');
     input.id = 'sd-path-' + uid();
+    label.append(...old.firstElementChild.childNodes);
     label.htmlFor = input.id;
     const controls = E('div','sd-path-controls');
     controls.style.setProperty('--sd-buttons', buttons.length);
@@ -294,12 +295,12 @@ dialog.sd-panel-region{box-shadow:none}
     const status=E('span');status.setAttribute('role','status');
     detail.append(change,status);fields.append(detail);
     const panel=E('section','sd-icon-gallery');
-    panel.hidden=true;panel.setAttribute('aria-label','Choose embedded icon');
+    panel.hidden=true;ui.attr(panel,'aria-label','Choose embedded icon');
     const pathBar=E('div','sd-gallery-path');
     const sourceText=E('span');
     const browseAgain=B('Browse…','quiet',()=>void chooseSource(null));
     pathBar.append(sourceText,browseAgain);
-    const thumbs=E('div','sd-icon-thumbs');thumbs.setAttribute('role','group');thumbs.setAttribute('aria-label','Available icons');
+    const thumbs=E('div','sd-icon-thumbs');thumbs.setAttribute('role','group');ui.attr(thumbs,'aria-label','Available icons');
     const info=E('p','note');info.setAttribute('role','status');
     const actions=E('div','sd-icon-gallery-actions');
     const back=B('Previous','quiet',()=>void page(Math.max(0,offset-24)));
@@ -307,7 +308,7 @@ dialog.sd-panel-region{box-shadow:none}
     const use=B('Use selected icon','primary',()=>void useSelected());
     const cancel=B('Cancel selection','quiet',()=>{stop();closePicker();draw();browse.focus();});
     actions.append(back,next,cancel,use);
-    panel.append(E('strong','','Choose an icon'),pathBar,thumbs,info,actions);fields.append(panel);
+    panel.append(U('strong','','Choose an icon'),pathBar,thumbs,info,actions);fields.append(panel);
     const hoverPath = pathTooltip(input), resource = file=>/\.(exe|dll|mun)$/i.test(file);
     const attached = () => dialog.open && error.isConnected;
     let selecting='', selection=null, offset=0, available=0, listTicket=0, listBusy=false, browsing=false;
@@ -318,8 +319,8 @@ dialog.sd-panel-region{box-shadow:none}
       hoverPath();
       change.hidden=!resource(path);
       change.disabled=busy||!!selecting;
-      const message = busy ? 'Reading icon…' : mode==='source' ? 'From shortcut · Index '+index : picture && !path ? 'Saved custom icon' : '';
-      status.textContent=message;
+      const message = busy ? 'Reading icon…' : mode==='source' ? ui.t('From shortcut · Index {0}',index) : picture && !path ? 'Saved custom icon' : '';
+      ui.set(status,message);
       detail.hidden = change.hidden && !message;
       if (key!==renderedKey || picture!==renderedPicture || mode!==renderedMode || path!==renderedPath || index!==renderedIndex) {
         renderedKey=key;renderedPicture=picture;renderedMode=mode;renderedPath=path;renderedIndex=index;onChange(visual());
@@ -340,7 +341,7 @@ dialog.sd-panel-region{box-shadow:none}
     async function page(start){
       if(!selecting)return;
       const ticket=++listTicket,file=selecting;
-      offset=start;listBusy=true;thumbs.replaceChildren();info.textContent='Looking for icons…';updateActions();
+      offset=start;listBusy=true;thumbs.replaceChildren();ui.set(info,'Looking for icons…');updateActions();
       try{
         const result=await call('list_shortcut_icons',{target:file,offset:start});
         if(ticket!==listTicket||!attached())return;
@@ -354,13 +355,13 @@ dialog.sd-panel-region{box-shadow:none}
             for(const thumb of thumbs.children)thumb.setAttribute('aria-pressed',String(+thumb.dataset.index===selection));
             updateActions();
           });
-          button.dataset.index=entry.index;button.setAttribute('aria-label','Icon '+(entry.index+1));
+          button.dataset.index=entry.index;button.setAttribute('aria-label',ui.t('Icon')+' '+(entry.index+1));
           button.setAttribute('aria-pressed',String(entry.index===selection));
           const img=E('img');img.src=entry.source;img.alt='';button.append(img);thumbs.append(button);
         }
-        info.textContent=!available?'No usable embedded icons. Browse another file or keep the current icon.':
+        ui.set(info,!available?'No usable embedded icons. Browse another file or keep the current icon.':
           !result.entries.length?'No readable icons on this page. Try another page or file.':
-          (start+1)+'–'+Math.min(available,start+24)+' of '+available+' icon slots. Unreadable icons are skipped.';
+          ui.t('{0}–{1} of {2} icon slots. Unreadable icons are skipped.',start+1,Math.min(available,start+24),available));
       }catch(message){
         if(ticket!==listTicket||!attached())return;
         available=0;selection=null;info.textContent=String(message);
@@ -473,18 +474,18 @@ dialog.sd-panel-region{box-shadow:none}
     let browsing = false;
     dialogBuild(t ? 'Shortcut properties' : 'Add shortcut here',
       shortcutEditorDesc(f,where), 'Save shortcut', (body, error) => {
-        const hero=E('div','sd-properties-hero'),heroName=E('span','',base.name||'New shortcut'),heroArt=E('span','sd-hero-icon');
+        const hero=E('div','sd-properties-hero'),heroName=E('span','',base.name||ui.t('New shortcut')),heroArt=E('span','sd-hero-icon');
         const thumbLabel=E('label','sd-thumb-switch'),thumb=E('input');
         thumb.type='checkbox';
-        thumb.setAttribute('aria-label','Use image as thumbnail for this shortcut');
-        thumbLabel.append(thumb,E('span','','Thumbnail'));thumbLabel.hidden=true;
+        ui.attr(thumb,'aria-label','Use image as thumbnail for this shortcut');
+        thumbLabel.append(thumb,U('span','','Thumbnail'));thumbLabel.hidden=true;
         hero.append(heroArt,heroName);
         const editor=propertyWorkspace(body,hero,thumbLabel);
         let thumbnailPref=base.imageThumbnail;
         const p = section(editor, 'Shortcut target');
         p.classList.add('sd-property-fields');
         name = field(p, 'Display name', 'text', base.name, { required: true, maxLength: 65 });
-        name.addEventListener('input',()=>{heroName.textContent=name.value||'New shortcut';});
+        name.addEventListener('input',()=>{heroName.textContent=name.value||ui.t('New shortcut');});
         kind = select(p, 'Target type', shortcutTypes, shortcutChoice(base));
         let typeEdited = false;
         const savedChoice = () => !typeEdited && target.value === base.target &&
@@ -530,8 +531,8 @@ dialog.sd-panel-region{box-shadow:none}
           thumbLabel.hidden=!eligible;
           thumb.disabled=hasCustom;
           thumb.checked=thumbnailEnabled({imageThumbnail:thumbnailPref});
-          thumbLabel.title=hasCustom?'Reset the custom icon to show an image thumbnail.':
-            'Use the image as the icon for this shortcut.';
+          thumbLabel.title=ui.t(hasCustom?'Reset the custom icon to show an image thumbnail.':
+            'Use the image as the icon for this shortcut.');
           heroArt.replaceChildren(shortcutArt({...choice,...pick,iconRotation:readRotation(),imageThumbnail:readThumbnailPreference()},96,'0px',surface()));
         };
         readIcon = iconPicker(editor, APP_ICONS, base.icon, customShortcutImage(base), 96, '0px', error,
@@ -569,7 +570,7 @@ dialog.sd-panel-region{box-shadow:none}
           targetButton.hidden = !program && !local;
           targetRow.controls.style.setProperty('--sd-buttons',program||local?1:0);
           args.closest('label').hidden = cwdRow.row.hidden = !program;
-          target.placeholder = kind.value === 'url' ? 'https://example.com or steam://…' : 'C:\\Path\\To\\Target';
+          target.placeholder = kind.value === 'url' ? ui.t('https://example.com or steam://…') : 'C:\\Path\\To\\Target';
           if(!program&&!local)targetRow.controls.style.gridTemplateColumns='minmax(0,1fr)';
           else targetRow.controls.style.gridTemplateColumns='';
           readIcon.syncTarget();
@@ -781,12 +782,11 @@ dialog.sd-panel-region{box-shadow:none}
       const result = await call('stack_dock_layout_backup', { data, fileName });
       if (result === null) return;
       if (exporting) {
-        report('Layout exported to ' + result);
+        report(ui.t('Layout exported to {0}',result));
       } else {
         const next = validLayout(JSON.parse(result));
         const count = folderTree(next.folders).reduce((n, {folder}) => n + folder.slots.filter(t => t.type === 'item').length, 0);
-        confirmReplacement(next, 'Import ' + next.folders.length + ' folders and ' + count +
-          ' shortcuts? This replaces your current layout. Windows paths are restored as saved.');
+        confirmReplacement(next, ui.t('Import {0} folders and {1} shortcuts? This replaces your current layout. Windows paths are restored as saved.',next.folders.length,count));
       }
     } catch (error) {
       report(error instanceof SyntaxError ? 'This is not a valid JSON backup.' : String(error), true);
@@ -798,7 +798,7 @@ dialog.sd-panel-region{box-shadow:none}
   populateLayoutBackup = function (panel) {
     let pending = null;
     let picking = false;
-    const intro = E('p', 'note', 'Export your saved layout as a JSON file, or restore one from a backup.');
+    const intro = U('p', 'note', 'Export your saved layout as a JSON file, or restore one from a backup.');
     const importButton = B('Import layout…', 'quiet', () => void pick(false));
     const exportButton = B('Export layout…', 'quiet', () => void pick(true));
     const status = E('p', 'note sd-layout-status');
@@ -826,7 +826,7 @@ dialog.sd-panel-region{box-shadow:none}
       else refresh();
     });
     confirmFields.append(message, cancel, replace);
-    confirmPanel.append(E('legend', '', 'Replace current layout?'), confirmFields);
+    confirmPanel.append(U('legend', '', 'Replace current layout?'), confirmFields);
     const actions=E('div','sd-layout-actions');actions.append(importButton,exportButton);
     panel.append(intro,actions,confirmPanel,status);
     sync();
@@ -834,7 +834,7 @@ dialog.sd-panel-region{box-shadow:none}
     function report(text, error = false) {
       status.classList.toggle('err', error);
       status.hidden = !text;
-      status.textContent = text;
+      ui.set(status,text);
     }
 
     function sync() {
@@ -855,7 +855,7 @@ dialog.sd-panel-region{box-shadow:none}
         }, (next, description) => {
           if (!current()) return;
           pending = next;
-          message.textContent = description + ' Unsaved changes in Settings will be discarded.';
+          message.textContent = description + ui.t(' Unsaved changes in Settings will be discarded.');
         });
       } finally {
         picking = false;
@@ -946,16 +946,17 @@ dialog.sd-panel-region{box-shadow:none}
       const count = matches.length;
       matches = matches.slice(0, 40);
       if (reset) selected = 0;
-      summary.textContent = count ? (count > 40 ? 'Showing 40 of ' : '') + count + (count === 1 ? ' shortcut' : ' shortcuts')
-        : query ? 'No matching shortcuts.' : 'No shortcuts yet.';
+      summary.textContent = count ? ui.t(count > 40 ? 'Showing 40 of {0} shortcuts' : count === 1 ? '{0} shortcut' : '{0} shortcuts',count)
+        : ui.t(query ? 'No matching shortcuts.' : 'No shortcuts yet.');
       results.replaceChildren();
       matches.forEach((entry, index) => {
         const button = B('', 'quiet sd-search-result', () => choose(entry));
         button.id = 'sd-shortcut-result-' + index;
         button.tabIndex = index === selected ? 0 : -1;
-        button.setAttribute('aria-label', entry.item.name + ' · ' + entry.location);
+        const location = entry.folder ? entry.location : ui.t('Dock');
+        button.setAttribute('aria-label', entry.item.name + ' · ' + location);
         button.append(shortcutArt(entry.item,32,undefined,entry.folder?.style||state.dock),
-          E('span','sd-search-name',entry.item.name), E('span','sd-search-folder',entry.location));
+          E('span','sd-search-name',entry.item.name), E('span','sd-search-folder',location));
         results.append(button);
       });
       if (reset) results.scrollTop = 0;
@@ -978,14 +979,14 @@ dialog.sd-panel-region{box-shadow:none}
         field = window.document.createElement('input');
         field.className = 'sd-search-input';
         field.type = 'search';
-        field.setAttribute('aria-label', 'Search shortcuts');
-        field.placeholder = 'Search your dock…';
+        ui.attr(field,'aria-label', 'Search shortcuts');
+        field.placeholder = ui.t('Search your dock…');
         field.autocomplete = 'off';
         summary = E('p','note sd-search-summary');
         summary.setAttribute('role','status');
         results = E('div','sd-search-results');
         results.setAttribute('role','group');
-        results.setAttribute('aria-label','Search results');
+        ui.attr(results,'aria-label','Search results');
         field.addEventListener('input', () => draw());
         field.addEventListener('keydown', event => {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -1076,7 +1077,7 @@ dialog.sd-panel-region{box-shadow:none}
   new MutationObserver(scheduleDropZone).observe(dialog,{attributes:true,attributeFilter:['open']});
   window.addEventListener('resize',scheduleDropZone);
   const footerNotice = text => {
-    if(liveSettingsOpen()){dialog.querySelector('.sd-panel-footnote').textContent=text;return;}
+    if(liveSettingsOpen()){dialog.querySelector('.sd-panel-footnote').textContent=ui.t(text);return;}
     if (dialog.open) return;
     dialogBuild('StackDock', text, 'OK', () => {}, () => {});
   };
@@ -1152,7 +1153,7 @@ dialog.sd-panel-region{box-shadow:none}
         if(f&&phase==='open'&&active()===f&&!dialog.open){
           void nativeWindow?.setFocus().catch(()=>{});
         }
-        if(n<entries.length&&sequence===dropInvalidation)footerNotice((entries.length-n)+' shortcuts did not fit.');
+        if(n<entries.length&&sequence===dropInvalidation)footerNotice(ui.t('{0} shortcuts did not fit.',entries.length-n));
       } catch(message) {
         if(sequence===dropInvalidation&&state===layout)footerNotice(String(message));
       } finally {
